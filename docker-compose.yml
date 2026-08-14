@@ -1,0 +1,33 @@
+services:
+  postgres:
+    image: postgres:16
+    container_name: clinical-flow-postgres
+    environment:
+      POSTGRES_DB: clinical_flow
+      POSTGRES_USER: clinical_user
+      POSTGRES_PASSWORD: clinical_password
+    ports:
+      - "5432:5432"
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U clinical_user -d clinical_flow"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+    volumes:
+      - clinical-flow-data:/var/lib/postgresql/data
+
+  api:
+    build: .
+    container_name: clinical-patient-flow-api
+    depends_on:
+      postgres:
+        condition: service_healthy
+    environment:
+      SPRING_DATASOURCE_URL: jdbc:postgresql://postgres:5432/clinical_flow
+      SPRING_DATASOURCE_USERNAME: clinical_user
+      SPRING_DATASOURCE_PASSWORD: clinical_password
+    ports:
+      - "8080:8080"
+
+volumes:
+  clinical-flow-data:
